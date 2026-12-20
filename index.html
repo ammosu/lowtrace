@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lowtrace</title>
+<style>html,body{margin:0;height:100%;background:#071d38;overflow:hidden}canvas{display:block}
+#ascent{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 42% 24%,#164671,#061833 86%);color:#f5f9ff;pointer-events:none;transition:opacity 180ms}
+#ascent svg{width:clamp(72px,12vmin,154px)}
+#ascent b{font:italic 900 clamp(18px,3vmin,40px)/1 system-ui,sans-serif;letter-spacing:.12em;margin:2vmin 0 0}
+#ascent path:last-child{animation:fall .85s infinite ease-out}
+@keyframes fall{0%,100%{opacity:.15}41%{opacity:1}}
+</style>
+<!-- dev only: tools/build.mjs removes this import map and inlines the bundle -->
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="ascent" aria-busy="true">
+<svg viewBox="0 0 52 37" aria-hidden="true">
+ <path fill="currentColor" d="M0 0L23 8V15L8 10ZM52 0L29 8V15L44 10ZM9 14L23 19V26L15 22ZM43 14L29 19V26L37 22Z"/>
+ <path fill="#ffcc45" d="M26 28L34 24L26 37L18 24Z"/>
+</svg>
+<b>LOWTRACE</b>
+</div>
+<main id="screen"></main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

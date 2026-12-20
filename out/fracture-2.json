@@ -1,0 +1,155 @@
+{
+  "finish": null,
+  "frames": 1741,
+  "seconds": 29.027,
+  "fps": 59.98,
+  "width": 1920,
+  "height": 1080,
+  "frameMs": {
+    "mean": 16.67,
+    "p50": 16.6,
+    "p90": 18.1,
+    "p95": 18.5,
+    "p99": 19.3,
+    "max": 64.5
+  },
+  "submissionMs": {
+    "mean": 2.62,
+    "p50": 2.5,
+    "p90": 3.4,
+    "p95": 3.7,
+    "p99": 4.4,
+    "max": 11.5
+  },
+  "gpuMs": {
+    "mean": 3.9,
+    "p50": 3.9,
+    "p90": 4.24,
+    "p95": 4.3,
+    "p99": 4.35,
+    "max": 4.74
+  },
+  "above25": 1,
+  "above50": 1,
+  "calls": {
+    "mean": 80.81,
+    "p50": 81,
+    "p90": 83,
+    "p95": 83,
+    "p99": 83,
+    "max": 83
+  },
+  "triangles": {
+    "mean": 2143982.29,
+    "p50": 2141996,
+    "p90": 2185804,
+    "p95": 2185888,
+    "p99": 2186032,
+    "max": 2186108
+  },
+  "zones": [
+    {
+      "mean": 16.71,
+      "p50": 16.6,
+      "p90": 18.1,
+      "p95": 18.6,
+      "p99": 19.2,
+      "max": 64.5
+    },
+    {
+      "mean": 16.67,
+      "p50": 16.6,
+      "p90": 18.1,
+      "p95": 18.5,
+      "p99": 19.3,
+      "max": 21.8
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "zoneGpuMs": [
+    {
+      "mean": 4.09,
+      "p50": 4.22,
+      "p90": 4.28,
+      "p95": 4.29,
+      "p99": 4.29,
+      "max": 4.3
+    },
+    {
+      "mean": 3.86,
+      "p50": 3.89,
+      "p90": 4.18,
+      "p95": 4.3,
+      "p99": 4.41,
+      "max": 4.74
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "slowest": [
+    {
+      "t": 20.16,
+      "d": 660,
+      "interval": 64.5,
+      "draw": 3.7,
+      "triangles": 2141032
+    },
+    {
+      "t": 40.63,
+      "d": 1696,
+      "interval": 21.8,
+      "draw": 5.8,
+      "triangles": 2172130
+    },
+    {
+      "t": 44.52,
+      "d": 1894,
+      "interval": 20.4,
+      "draw": 3.5,
+      "triangles": 2185780
+    },
+    {
+      "t": 42.52,
+      "d": 1792,
+      "interval": 20.1,
+      "draw": 6.6,
+      "triangles": 2185872
+    },
+    {
+      "t": 45.03,
+      "d": 1921,
+      "interval": 20.1,
+      "draw": 4.5,
+      "triangles": 2132958
+    }
+  ],
+  "startup": {
+    "modules": 44,
+    "world": 643,
+    "beforeRidge": 660,
+    "beforeGeology": 1086,
+    "beforeCompany": 1231,
+    "beforeForest": 1233,
+    "beforeWater": 1387,
+    "beforeVillage": 1421,
+    "scenery": 1528,
+    "view": 1687,
+    "preview": 1739,
+    "terrain": 1842,
+    "plants": 1845,
+    "draw": 2204
+  },
+  "line": 2,
+  "quality": 2,
+  "light": 0,
+  "cam": "helmet",
+  "wingmen": true,
+  "from": 20
+}

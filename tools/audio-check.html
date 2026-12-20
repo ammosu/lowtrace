@@ -1,0 +1,297 @@
+<!doctype html>
+<!-- Run these at the project root. The second accepts a zero-based line and sample rate.
+node tools/render.mjs .work/audio.png --url /tools/audio-check.html --wait 200 --eval "checkAudio()"
+node tools/render.mjs .work/audio-line.png --url /tools/audio-check.html --wait 200 --eval "checkLine(1,48000)"
+node tools/render.mjs .work/audio-season.png --url /tools/audio-check.html --wait 200 --eval "checkPolish()"
+-->
+<html lang="en">
+<meta charset="utf-8">
+<title>Sound check</title>
+<style>
+  body{background:#111d28;color:#e7f1fb;margin:3vh 4vw;font:14px system-ui}
+  h1{font-size:24px;font-weight:540;margin:0}
+  header{display:flex;align-items:center;justify-content:space-between}
+  button{border:1px solid #83c9cf;background:none;border-radius:4px;color:#ceefff;padding:6px 12px;margin-left:8px;cursor:pointer}
+  canvas{width:100%;height:174px;display:block;background:#172835}
+  h2{font-size:16px;font-weight:500;letter-spacing:.04em;margin-bottom:6px}
+  p{margin-top:6px;color:#b8d1da}
+  #status{font-size:13px;color:#85e9d0;margin-top:12px}
+  table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;margin-top:12px}
+  th,td{border-bottom:1px solid #344759;padding:5px 8px}
+  th{font-weight:500;color:#b8d1da}
+  tr>:first-child{text-align:left}
+</style>
+<header><h1>Sound check</h1><div><button id="cases">Signals</button><button id="polish">Cameras and cues</button><button id="line">Full flight</button></div></header>
+<p>Offline mix · Left above centre, right below · Time runs left to right. Amplitude uses a square root scale.</p>
+<main></main>
+<div id="status"></div>
+<script type="module">
+import { createAudio } from '../src/audio.js'
+
+const main = document.querySelector('main'), status = document.querySelector('#status')
+const db = x => Math.round(200*Math.log10(Math.max(x,1e-7)))/10
+function verify(ok,message) {
+  if (!ok) {
+    status.textContent = 'Failed — '+message
+    throw new Error(message)
+  }
+}
+
+function measure(data,start,end) {
+  const L = data.getChannelData(0), R = data.getChannelData(1)
+  let left=0, right=0, peak=0, when=start
+  for (let i=start;i<end;i++) {
+    left += L[i]**2
+    right += R[i]**2
+    const m = Math.max(Math.abs(L[i]),Math.abs(R[i]))
+    if (m>peak) { peak=m; when=i }
+  }
+  left /= end-start
+  right /= end-start
+  const seconds = i => Math.round(i*1000/data.sampleRate)/1000
+  return {start:seconds(start),rms:db(Math.sqrt((left+right)*.5)),peak:db(peak),
+    peakTime:seconds(when),left:db(Math.sqrt(left)),right:db(Math.sqrt(right))}
+}
+
+function plot(data,sections,result) {
+  const title = document.createElement('h2'), canvas = document.createElement('canvas')
+  title.textContent = data.sampleRate/1000+' kHz   ·   '+data.duration.toFixed(1)+' s   ·   RMS '+result.rms+' dBFS   ·   Peak '+result.peak+' dBFS'
+  main.append(title,canvas)
+  const w = canvas.width = main.clientWidth*2
+  canvas.height = 348
+  const c = canvas.getContext('2d')
+  const x = i => Math.floor(i*w/data.length)
+  c.font = '22px system-ui'
+  for (const [name,{start,end}] of Object.entries(sections)) {
+    c.fillStyle = '#476172'
+    c.fillRect(x(start),0,1,348)
+    c.fillStyle = '#cee3eb'
+    const label=x(end-start)>c.measureText(name).width+7 ? name : name.split(' ').pop().slice(0,2)
+    if (x(end-start)>c.measureText(label).width+7) c.fillText(label,x(start)+5,31)
+  }
+  for (let k=0;k<2;k++) {
+    const a = data.getChannelData(k)
+    c.fillStyle = k ? '#eab482' : '#6ad6d0'
+    for (let j=0;j<w;j++) {
+      const end = Math.floor((j+1)*data.length/w)
+      let max=0
+      for (let i=Math.floor(j*data.length/w);i<end;++i) max=Math.max(max,Math.abs(a[i]))
+      c.fillRect(j,190,1,(k?1:-1)*Math.max(1,152*Math.sqrt(max)))
+    }
+  }
+}
+
+function table(headings,rows) {
+  const t=document.createElement('table')
+  for (const fields of [headings,...rows]) {
+    const row=t.insertRow()
+    for (const label of fields) {
+      const cell=document.createElement(fields===headings?'th':'td')
+      cell.textContent=label
+      row.append(cell)
+    }
+  }
+  main.append(t)
+}
+
+// Feed the live game mixer at 60 updates per second. Queue a few seconds
+// at a time so a long offline run does not keep every future voice active.
+async function render(rate,frames) {
+  const samples = i => Math.round(i*rate/60)
+  const context = new OfflineAudioContext(2,samples(frames.length),rate)
+  let at=0, frame=0, peakVoices=0
+  const mix = createAudio({context,now:()=>at})
+  const sections = {}, probes = {}
+  mix.unlock()
+  const chunk = 4*60
+  function schedule() {
+    const end = Math.min(frames.length,frame+chunk)
+    while (frame<end) {
+      const {label,state,settings,cue,probe} = frames[frame]
+      at=frame/60
+      const group = sections[label] ||= {start:samples(frame)}
+      group.end=samples(frame+1)
+      mix.update(state,settings,1/60)
+      if (cue) Array.isArray(cue) ? mix.effect(...cue) : mix.effect(cue)
+      if (probe) {
+        const {cameraDistance,listenerRight,cameraPan,mic,doppler,alerts,awards}=mix.stats()
+        probes[probe]={cameraDistance,listenerRight,cameraPan,mic,doppler,alerts,awards}
+      }
+      if (frame%12===0) peakVoices=Math.max(peakVoices,mix.stats().voices)
+      frame++
+    }
+  }
+  const breaks=[]
+  for (let i=chunk;i<frames.length;i+=chunk) breaks.push(context.suspend(i/60))
+  schedule()
+  const rendered=context.startRendering()
+  for (const paused of breaks) {
+    await paused
+    schedule()
+    await context.resume()
+  }
+  const data=await rendered
+  mix.dispose()
+  const total=measure(data,0,data.length)
+  verify(Number.isFinite(total.rms) && total.rms>-70,'Missing or non-finite signal')
+  verify(total.peak<-.5,'Insufficient peak headroom')
+  plot(data,sections,total)
+  const levels={}
+  for (const [label,{start,end}] of Object.entries(sections)) {
+    const trim = label==='Mute'||label==='Pause' ? Math.round(.45*rate) : 0
+    levels[label]=measure(data,start+trim,end)
+  }
+  return {rate,peakVoices,total,levels,probes}
+}
+
+function sequence() {
+  const frames=[]
+  const base={phase:'flight',phaseTime:9,agl:100,speed:52,zone:0}
+  const add=(label,seconds,patch={},cue,settings={sound:1,music:0})=>{
+    for (let i=0;i<Math.round(seconds*60);++i) {
+      const state={...base,t:frames.length/60,...(typeof patch==='function'?patch(i/60):patch)}
+      frames.push({label,state,settings,cue:i===0?cue:null})
+    }
+  }
+  add('Rim',2,{phase:'ready',speed:0})
+  add('Cruise',2)
+  add('Dive',1.5,{speed:68,angle:.9,alpha:.22})
+  add('Skim',2,{agl:2})
+  add('Pass L',.7,t=>({near:Math.hypot((t-.32)*52,.8),pan:-1}))
+  add('Pass R',.7,t=>({near:Math.hypot((t-.32)*52,.8),pan:1}))
+  add('Slow',2,{speed:29})
+  add('Stall',2,{speed:29,alpha:1,stall:1})
+  add('Roll',.7,{},'roll')
+  add('Brush',.7,{},'brush')
+  add('Gate',.7,{},'gate')
+  add('Radio',.7,{},'radio')
+  add('Deploy',1.2,t=>({phase:'opening',phaseTime:t}))
+  add('Crack',1.2,t=>({phase:'opening',phaseTime:1.2+t}))
+  add('Canopy',3,{phase:'canopy',zone:6,speed:12})
+  add('Land',1.5,{phase:'landed',zone:6,speed:0,agl:1})
+  add('Score',3,{},null,{sound:0,music:1})
+  add('Mute',1,{},null,{sound:0,music:0})
+  add('Fast',1.5,t=>({zone:3,agl:.8,speed:72,near:Math.abs(20-t*100%40)}),'brush',{sound:1,music:1,cam:'helmet'})
+  add('Impact',1,{phase:'impact',speed:0})
+  add('Pause',1,{},null,{paused:true})
+  return frames
+}
+
+window.checkAudio=async()=>{
+  main.replaceChildren()
+  status.textContent='Checking signals…'
+  const results=[]
+  for (const rate of [44100,48000]) {
+    const result=await render(rate,sequence())
+    const m=result.levels, l=m['Pass L'], r=m['Pass R']
+    verify(m.Cruise.rms>m.Rim.rms+8 && m.Dive.rms>m.Slow.rms+3,'Exit and speed response')
+    verify(m.Skim.rms>m.Cruise.rms+3,'Ground reflection')
+    verify(l.left>l.right+2 && r.right>r.left+2,'Flyby direction')
+    verify(m.Stall.rms>m.Slow.rms+1,'Stall buffet')
+    verify(m.Crack.peakTime-m.Crack.start<.15 && m.Crack.peak>m.Deploy.peak+3,'Opening shock')
+    verify(m.Canopy.rms<m.Cruise.rms-7 && m.Land.peak>m.Land.rms+10,'Canopy and feet')
+    verify(m.Score.rms>-48 && m.Mute.rms<-80 && m.Pause.rms<-80,'Music, mute and pause')
+    results.push(result)
+  }
+  table(['Rate','Exit gain','Skim gain','Left bias','Right bias','Stall gain','Canopy drop'],
+    results.map(({rate,levels:m})=>{
+      const l=m['Pass L'], r=m['Pass R']
+      const delta=[m.Cruise.rms-m.Rim.rms,m.Skim.rms-m.Cruise.rms,l.left-l.right,r.right-r.left,
+        m.Stall.rms-m.Slow.rms,m.Cruise.rms-m.Canopy.rms]
+      return [rate/1000+' kHz',...delta.map(db=>db.toFixed(1)+' dB')]
+    }))
+  status.textContent='Both rates passed.'
+  return results
+}
+
+function perspectives() {
+  const frames=[]
+  const camera=(x,z) => ({position:{x:5,y:100,z:-100},matrixWorld:{elements:[x,0,z]}})
+  const ready={phase:'ready',speed:0,zone:0,agl:1}
+  const add=(label,seconds,patch,opts={},cue)=>{
+    for(let i=0;i<Math.round(seconds*60);i++) {
+      const state={...patch,t:frames.length/60}
+      frames.push({label,state,settings:{sound:1,music:0,...opts},cue:i===0?cue:null})
+    }
+  }
+  add('Clear',2,ready)
+  add('Storm',2,ready,{light:2})
+  add('Winter',2,ready,{light:4})
+  add('Left',.25,ready,{cam:'pole',camera:camera(-1,0)},['obstacle',1])
+  add('Gap',.55,ready)
+  add('Right',.25,ready,{cam:'chase',camera:camera(1,0)},['obstacle',1])
+  add('Pole',.8,{phase:'flight',speed:52,phaseTime:12,near:1,pan:1},{cam:'pole',camera:camera(-1,0)})
+  // A ground camera rotates in place to track a pass at 50 m/s.
+  // At frame 120 the pilot is just five metres beside the lens.
+  for(let i=0;i<240;i++) {
+    const dz=50*(2-i/60), r=Math.hypot(dz,5)
+    const label=dz>22?'In':dz< -22?'Out':'Pass'
+    const state={t:frames.length/60,phase:'flight',phaseTime:10,x:0,y:100,d:100-dz,
+      speed:50,zone:2,agl:8,angle:0,heading:0}
+    const settings={sound:1,music:0,cam:'ground',camera:camera(-dz/r,-5/r)}
+    frames.push({label,state,settings,probe:i%60===0?label:null})
+  }
+  const canopy={phase:'canopy',phaseTime:4,zone:6,speed:12,agl:20}
+  add('Dawn',2.5,canopy,{light:1})
+  add('Evening',2.5,canopy,{light:3})
+  add('Flare',1,{...canopy,flare:1})
+  const practice={phase:'landed',zone:6,score:{medal:3},skipped:true}
+  const result={view:'results',mode:'cup',paused:true}
+  const winner={...practice,score:{medal:3}}
+  add('Fade',.8,practice,{...result,unranked:true})
+  add('Practice',1,practice,{...result,unranked:true})
+  add('Medal',2,winner,result)
+  add('Hold',1,winner,result)
+  frames.at(-1).probe='End'
+  return frames
+}
+
+window.checkPolish=async(rate=48000)=>{
+  main.replaceChildren()
+  status.textContent='Checking weather, camera and cues…'
+  const result=await render(rate,perspectives())
+  const {levels:m,probes:p}=result
+  table(['View','RMS (dBFS)','Left (dBFS)','Right (dBFS)','Peak (dBFS)'],
+    Object.entries(m).map(([key,r])=>[key,r.rms,r.left,r.right,r.peak]))
+  verify(m.Storm.rms>m.Clear.rms+2 && m.Winter.rms>-58,'Weather at the rim')
+  verify(m.Dawn.rms>-58 && m.Evening.rms>-58,'Valley ambience')
+  verify(m.Left.left>m.Left.right+3 && m.Right.right>m.Right.left+3 && p.End.alerts===2,'Directional alert')
+  verify(m.Pole.left>m.Pole.right+2,'Reversed pole')
+  verify(p.In.doppler>1.08 && p.Out.doppler<.93 && m.Pass.rms>m.Out.rms+4,'Moving past a fixed camera')
+  verify(p.Pass.cameraDistance===5 && p.Pass.cameraPan<-.6 && p.Pass.mic>.85,'Wake position')
+  verify(p.End.awards===1 && m.Practice.rms<-80 && m.Medal.rms>-45 && m.Hold.rms<-80,'Single ranked medal')
+  status.textContent='Camera, weather and cue tests passed.'
+  return result
+}
+
+window.checkLine=async(line=1,rate=48000)=>{
+  main.replaceChildren()
+  status.textContent='Simulating the flight…'
+  const [{createRun,step},{follow},{createWorld},{DT}]=await Promise.all([
+    import('../src/sim.js'),import('../src/autopilot.js'),import('../src/world.js'),import('../src/flight.js')
+  ])
+  const world=createWorld(), s=createRun(0,line), frames=[]
+  const zones=['Snow','Ice','Rock','Scree','Forest','Stream','Field']
+  const settings={sound:.8,music:.32,cam:'chase'}
+  let settled=0
+  while (frames.length<60*280 && settled<120) {
+    const passed=s.score.passed
+    for(let i=0;i<Math.round(1/(60*DT));++i) step(s,follow(s,line),world)
+    const label=s.phase==='flight'?zones[s.zone]:s.phase
+    frames.push({state:{...s},label,settings,cue:s.score.passed>passed?'gate':null})
+    if (s.phase==='landed'||s.phase==='impact') settled++
+  }
+  verify(s.phase==='landed','Autopilot did not land')
+  const result=await render(rate,frames)
+  verify(result.levels.canopy.rms<result.levels.Field.rms-6,'Valley transition')
+  table(['Section','Start (s)','RMS (dBFS)','Left (dBFS)','Right (dBFS)','Peak (dBFS)','Peak at (s)'],
+    Object.entries(result.levels).map(([key,r])=>[key,r.start,r.rms,r.left,r.right,r.peak,r.peakTime]))
+  status.textContent='Flight passed.'
+  return result
+}
+
+document.querySelector('#cases').onclick=()=>checkAudio()
+document.querySelector('#polish').onclick=()=>checkPolish()
+document.querySelector('#line').onclick=()=>checkLine()
+</script>
+</html>

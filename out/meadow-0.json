@@ -1,0 +1,139 @@
+{
+  "finish": null,
+  "frames": 1083,
+  "seconds": 18.024,
+  "fps": 60.09,
+  "width": 1920,
+  "height": 1080,
+  "frameMs": {
+    "mean": 16.64,
+    "p50": 16.7,
+    "p90": 18.4,
+    "p95": 19,
+    "p99": 20.6,
+    "max": 22.2
+  },
+  "submissionMs": {
+    "mean": 3.02,
+    "p50": 2.9,
+    "p90": 4.3,
+    "p95": 4.8,
+    "p99": 6.1,
+    "max": 16.4
+  },
+  "gpuMs": {
+    "mean": 4.25,
+    "p50": 4.04,
+    "p90": 5.1,
+    "p95": 5.37,
+    "p99": 7.61,
+    "max": 7.98
+  },
+  "above25": 0,
+  "above50": 0,
+  "calls": {
+    "mean": 83.05,
+    "p50": 85,
+    "p90": 93,
+    "p95": 93,
+    "p99": 94,
+    "max": 94
+  },
+  "triangles": {
+    "mean": 2137806.08,
+    "p50": 1976726,
+    "p90": 3321392,
+    "p95": 3443906,
+    "p99": 3502396,
+    "max": 3526636
+  },
+  "zones": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "mean": 16.64,
+      "p50": 16.7,
+      "p90": 18.4,
+      "p95": 19,
+      "p99": 20.6,
+      "max": 22.2
+    }
+  ],
+  "zoneGpuMs": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "mean": 4.25,
+      "p50": 4.04,
+      "p90": 5.1,
+      "p95": 5.37,
+      "p99": 7.61,
+      "max": 7.98
+    }
+  ],
+  "slowest": [
+    {
+      "t": 133.26,
+      "d": 7036,
+      "interval": 22.2,
+      "draw": 7.7,
+      "triangles": 1333198
+    },
+    {
+      "t": 125.09,
+      "d": 6628,
+      "interval": 21.8,
+      "draw": 5.4,
+      "triangles": 2304088
+    },
+    {
+      "t": 130.39,
+      "d": 6924,
+      "interval": 21.4,
+      "draw": 4.8,
+      "triangles": 1733038
+    },
+    {
+      "t": 123.89,
+      "d": 6560,
+      "interval": 21,
+      "draw": 4.7,
+      "triangles": 2758162
+    },
+    {
+      "t": 119.73,
+      "d": 6318,
+      "interval": 20.9,
+      "draw": 4.9,
+      "triangles": 3463384
+    }
+  ],
+  "startup": {
+    "modules": 83,
+    "world": 675,
+    "beforeRidge": 695,
+    "beforeGeology": 1077,
+    "beforeCompany": 1214,
+    "beforeForest": 1217,
+    "beforeWater": 1368,
+    "beforeVillage": 1406,
+    "scenery": 1499,
+    "view": 1662,
+    "preview": 1942,
+    "terrain": 2025,
+    "plants": 2050,
+    "draw": 2352
+  },
+  "line": 0,
+  "quality": 2,
+  "wingmen": true,
+  "from": 119
+}
